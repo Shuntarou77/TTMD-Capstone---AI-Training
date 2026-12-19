@@ -1,0 +1,14 @@
+.venv*/
+__pycache__/
+.vscode/
+images/
+runs/
+test_videos/
+*.pt
+*.mp4
+*.avi
+*.zip
+PH Vehicles.v1i.yolo26/
+Vehicle Datasets Combined*/
+Vehicle Detection PH.split/
+Vehicle Detection PH.v1i.yolo26/
