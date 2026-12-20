@@ -11,13 +11,10 @@ if not torch.cuda.is_available():
 print("GPU:", torch.cuda.get_device_name(0))
 
 # Find test video
-video_folder = Path("test_videos")
-videos = list(video_folder.glob("*.mp4"))
+video = Path("test_videos/Crazy Traffic in Manila Philippines.mp4")
 
-if not videos:
-    raise FileNotFoundError("No MP4 video found in test_videos!")
-
-video = videos[0]
+if not video.exists():
+    raise FileNotFoundError(f"Video not found: {video}")
 print("Video:", video.name)
 
 # Load the NEW combined Philippine vehicle model
@@ -73,8 +70,8 @@ while True:
 
     results = model.predict(
         source=frame,
-        imgsz=640,
-        conf=0.25,
+        imgsz=960,
+        conf=0.15,
         device=0,
         verbose=False
     )
