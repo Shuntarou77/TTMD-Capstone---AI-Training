@@ -14,9 +14,9 @@ dataset_yaml = Path(
     "Vehicle Datasets Parking 4-Class/data.yaml"
 ).resolve()
 
-# Newly trained model
+# Correct model location
 model_path = Path(
-    "runs/ttmd_amd/parking_4class_yolo26n/weights/best.pt"
+    r"C:\Users\jhonr\runs\detect\runs\ttmd_amd\parking_4class_yolo26n\weights\best.pt"
 )
 
 if not dataset_yaml.exists():
@@ -29,9 +29,8 @@ if not model_path.exists():
 model = YOLO(str(model_path))
 
 print("\nLoaded model:", model_path)
-print("\nEvaluating on the TEST dataset...")
+print("\nEvaluating on TEST dataset...")
 
-# Evaluate using the untouched test split
 results = model.val(
     data=str(dataset_yaml),
     split="test",
@@ -44,7 +43,6 @@ results = model.val(
     name="parking_4class_test_evaluation"
 )
 
-# Display overall metrics
 print("\n====================================")
 print("FOUR-CLASS TEST RESULTS")
 print("====================================")
@@ -54,7 +52,6 @@ print(f"Recall:    {results.box.mr:.4f}")
 print(f"mAP50:     {results.box.map50:.4f}")
 print(f"mAP50-95:  {results.box.map:.4f}")
 
-# Display per-class mAP50
 print("\nPER-CLASS mAP50")
 
 for class_id, class_name in results.names.items():

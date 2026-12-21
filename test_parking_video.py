@@ -10,16 +10,17 @@ if not torch.cuda.is_available():
 
 print("GPU:", torch.cuda.get_device_name(0))
 
-# Find test video
-video = Path("test_videos/Crazy Traffic in Manila Philippines.mp4")
+# Exact video to test
+video = Path("test_videos") / "Crazy Traffic in Manila Philippines.mp4"
 
 if not video.exists():
-    raise FileNotFoundError(f"Video not found: {video}")
+    raise FileNotFoundError(f"Video not found: {video.resolve()}")
+
 print("Video:", video.name)
 
-# Load the NEW combined Philippine vehicle model
+# Load four-class parking model
 model_path = Path(
-    r"C:\Users\jhonr\runs\detect\runs\ttmd_amd\ph_vehicle_combined\weights\best.pt"
+    r"C:\Users\jhonr\runs\detect\runs\ttmd_amd\parking_4class_yolo26n\weights\best.pt"
 )
 
 if not model_path.exists():
@@ -28,6 +29,7 @@ if not model_path.exists():
 model = YOLO(str(model_path))
 
 print("Model loaded:", model_path)
+print("Classes:", model.names)
 
 # Open video
 cap = cv2.VideoCapture(str(video))
@@ -39,16 +41,21 @@ fps = cap.get(cv2.CAP_PROP_FPS)
 width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
 height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
 
+if fps <= 0:
+    fps = 30
+
+print("Resolution:", width, "x", height)
+print("FPS:", fps)
+
 # Prepare output
 output_folder = Path("runs/video_tests")
 output_folder.mkdir(parents=True, exist_ok=True)
 
-output_path = output_folder / "parking_detection.mp4"
+output_path = output_folder / "crazy_traffic_4class.mp4"
 
-fourcc = cv2.VideoWriter_fourcc(*"mp4v")
 writer = cv2.VideoWriter(
     str(output_path),
-    fourcc,
+    cv2.VideoWriter_fourcc(*"mp4v"),
     fps,
     (width, height)
 )
@@ -57,10 +64,10 @@ if not writer.isOpened():
     cap.release()
     raise RuntimeError("Cannot create output video!")
 
-# Run detection frame by frame
+# Detection
 frame_count = 0
 
-print("\nStarting frame-by-frame detection...")
+print("\nStarting detection...")
 
 while True:
     success, frame = cap.read()
@@ -70,8 +77,8 @@ while True:
 
     results = model.predict(
         source=frame,
-        imgsz=960,
-        conf=0.15,
+        imgsz=640,
+        conf=0.25,
         device=0,
         verbose=False
     )
@@ -84,10 +91,12 @@ while True:
     if frame_count % 100 == 0:
         print("Processed frames:", frame_count)
 
-# Release resources
 cap.release()
 writer.release()
 
-print("\nDETECTION COMPLETED!")
+print("\n================================")
+print("VIDEO TEST COMPLETED!")
+print("================================")
+print("Video:", video.name)
 print("Frames processed:", frame_count)
 print("Output:", output_path.resolve())

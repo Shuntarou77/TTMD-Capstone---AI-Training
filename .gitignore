@@ -12,3 +12,7 @@ PH Vehicles.v1i.yolo26/
 Vehicle Datasets Combined*/
 Vehicle Detection PH.split/
 Vehicle Detection PH.v1i.yolo26/
+DLSU-D Vehicle Type Detection.v1-vehicle-class-fit640-rpi-aug3x.yolo26/
+Vehicle Datasets Parking 3-Class/
+Vehicle Datasets Parking 4-Class - Expanded DLSU-D/
+*.cache
