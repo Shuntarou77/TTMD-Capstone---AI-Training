@@ -1,0 +1,10 @@
+train: C:/Users/jhonr/OneDrive/Documents/QCU/Capstone/AI Training/Vehicle Datasets Parking 4-Class - Expanded DLSU-D - Corrected/train/images
+val: C:/Users/jhonr/OneDrive/Documents/QCU/Capstone/AI Training/Vehicle Datasets Parking 4-Class - Expanded DLSU-D - Corrected/valid/images
+test: C:/Users/jhonr/OneDrive/Documents/QCU/Capstone/AI Training/Vehicle Datasets Parking 4-Class - Expanded DLSU-D - Corrected/test/images
+
+nc: 4
+names:
+  - Car
+  - Motorcycle
+  - Van
+  - Other
