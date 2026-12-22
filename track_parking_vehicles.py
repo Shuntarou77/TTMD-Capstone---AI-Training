@@ -1,89 +1,162 @@
 
 from ultralytics import YOLO
 from pathlib import Path
+from collections import defaultdict, deque
+import cv2
 import torch
 
+# MODEL
+MODEL_PATH = (
+    r"C:\Users\jhonr\runs\detect\runs\ttmd_amd"
+    r"\parking_4class_corrected_yolo26n-2\weights\best.pt"
+)
 
-def main():
-    BASE = Path(__file__).resolve().parent
+# INPUT VIDEO
+VIDEO_PATH = r"test_videos\Crazy Traffic in Manila Philippines.mp4"
 
-    MODEL_PATH = (
-        BASE / "runs" / "ttmd_amd"
-        / "parking_3class_yolo26n-7"
-        / "weights" / "best.pt"
-    )
+# OUTPUT
+OUTPUT_DIR = Path("runs/video_tracking/parking_4class_stabilized")
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+OUTPUT_VIDEO = OUTPUT_DIR / "parking_stabilized.mp4"
 
-    VIDEO_PATH = (
-        BASE / "test_videos"
-        / "Crazy Traffic in Manila Philippines.mp4"
-    )
+# SETTINGS
+IMG_SIZE = 640
+CONFIDENCE = 0.25
+IOU = 0.7
+HISTORY_SIZE = 15
 
-    OUTPUT_DIR = BASE / "runs" / "video_tracking"
+# GPU
+device = 0 if torch.cuda.is_available() else "cpu"
+print("Using device:", device)
 
-    # Check required files
-    if not MODEL_PATH.exists():
-        raise FileNotFoundError(
-            f"Model not found: {MODEL_PATH}"
-        )
+# LOAD MODEL
+model = YOLO(MODEL_PATH)
+print("Loaded model:", MODEL_PATH)
 
-    if not VIDEO_PATH.exists():
-        raise FileNotFoundError(
-            f"Video not found: {VIDEO_PATH}"
-        )
+# VIDEO
+cap = cv2.VideoCapture(VIDEO_PATH)
 
-    if not torch.cuda.is_available():
-        raise RuntimeError("AMD GPU not detected!")
+if not cap.isOpened():
+    raise FileNotFoundError(f"Could not open video: {VIDEO_PATH}")
 
-    print("GPU:", torch.cuda.get_device_name(0))
-    print("Model:", MODEL_PATH)
-    print("Video:", VIDEO_PATH)
+fps = cap.get(cv2.CAP_PROP_FPS)
+width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
 
-    print("\nStarting ByteTrack vehicle tracking...")
-    print("Classes: Car, Motorcycle, Van")
+if fps <= 0:
+    fps = 30.0
 
-    model = YOLO(str(MODEL_PATH))
+writer = cv2.VideoWriter(
+    str(OUTPUT_VIDEO),
+    cv2.VideoWriter_fourcc(*"mp4v"),
+    fps,
+    (width, height)
+)
+
+if not writer.isOpened():
+    raise RuntimeError("Could not create output video.")
+
+# CLASS HISTORY PER TRACK ID
+class_history = defaultdict(
+    lambda: deque(maxlen=HISTORY_SIZE)
+)
+
+frame_count = 0
+unique_ids = set()
+
+print("\nStarting classification-stabilized tracking...\n")
+
+while True:
+    success, frame = cap.read()
+
+    if not success:
+        break
 
     results = model.track(
-        source=str(VIDEO_PATH),
-        tracker="bytetrack.yaml",
-        imgsz=640,
-        conf=0.25,
-        device=0,
+        frame,
         persist=True,
-        stream=True,
-        save=True,
-        show=False,
-        project=str(OUTPUT_DIR),
-        name="parking_3class_bytetrack",
-        exist_ok=True,
-        verbose=False,
+        tracker="ttmd_bytetrack.yaml",
+        imgsz=IMG_SIZE,
+        conf=CONFIDENCE,
+        iou=IOU,
+        device=device,
+        verbose=False
     )
 
-    frame_count = 0
-    tracked_frames = 0
+    result = results[0]
 
-    for result in results:
-        frame_count += 1
+    if result.boxes is not None and len(result.boxes) > 0:
+        boxes = result.boxes.xyxy.cpu().numpy()
+        classes = result.boxes.cls.cpu().numpy().astype(int)
+        confidences = result.boxes.conf.cpu().numpy()
 
-        if result.boxes is not None:
-            if result.boxes.id is not None:
-                tracked_frames += 1
+        if result.boxes.id is not None:
+            track_ids = result.boxes.id.cpu().numpy().astype(int)
+        else:
+            track_ids = [-1] * len(boxes)
 
-        if frame_count % 300 == 0:
-            print(
-                f"Processed {frame_count} frames | "
-                f"Frames with tracked IDs: {tracked_frames}"
+        for box, cls, conf, track_id in zip(
+            boxes, classes, confidences, track_ids
+        ):
+            x1, y1, x2, y2 = map(int, box)
+
+            if track_id >= 0:
+                unique_ids.add(track_id)
+
+                # Save this detection in the vehicle's history
+                class_history[track_id].append((cls, float(conf)))
+
+                # Accumulate confidence for each class
+                scores = defaultdict(float)
+
+                for old_cls, old_conf in class_history[track_id]:
+                    scores[old_cls] += old_conf
+
+                stable_class = max(scores, key=scores.get)
+            else:
+                stable_class = cls
+
+            class_name = model.names[int(stable_class)]
+
+            if track_id >= 0:
+                label = f"ID {track_id} | {class_name}"
+            else:
+                label = f"{class_name} | Untracked"
+
+            # Draw bounding box
+            cv2.rectangle(
+                frame,
+                (x1, y1),
+                (x2, y2),
+                (0, 255, 0),
+                2
             )
 
-    print("\n===== TRACKING COMPLETE =====")
-    print("Total processed frames:", frame_count)
-    print("Frames with tracked IDs:", tracked_frames)
+            # Draw label
+            cv2.putText(
+                frame,
+                label,
+                (x1, max(y1 - 10, 20)),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.55,
+                (0, 255, 0),
+                2
+            )
 
-    print(
-        "Output folder:",
-        OUTPUT_DIR / "parking_3class_bytetrack"
-    )
+    writer.write(frame)
+    frame_count += 1
 
+    if frame_count % 300 == 0:
+        print(
+            f"Processed {frame_count} frames | "
+            f"Tracked IDs: {len(unique_ids)}"
+        )
 
-if __name__ == "__main__":
-    main()
+cap.release()
+writer.release()
+cv2.destroyAllWindows()
+
+print("\n===== TRACKING COMPLETE =====")
+print("Processed frames:", frame_count)
+print("Unique track IDs:", len(unique_ids))
+print("Output video:", OUTPUT_VIDEO)
