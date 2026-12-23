@@ -15,13 +15,13 @@ MODEL_PATH = (
 VIDEO_PATH = r"test_videos\Crazy Traffic in Manila Philippines.mp4"
 
 # OUTPUT
-OUTPUT_DIR = Path("runs/video_tracking/parking_4class_stabilized")
+OUTPUT_DIR = Path("runs/video_tracking/parking_4class_1280_lownewtrack")
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 OUTPUT_VIDEO = OUTPUT_DIR / "parking_stabilized.mp4"
 
 # SETTINGS
-IMG_SIZE = 640
-CONFIDENCE = 0.25
+IMG_SIZE = 1280
+CONFIDENCE = 0.10
 IOU = 0.7
 HISTORY_SIZE = 15
 
