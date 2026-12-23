@@ -1,3 +1,39 @@
-﻿{
-    "cameras": []
+{
+    "cameras": [
+        {
+            "camera_id": "parking_camera_01",
+            "camera_name": "Parking Lot Camera",
+            "zones": [
+                {
+                    "zone_id": "parking_zone_01",
+                    "zone_name": "Parking Area",
+                    "zone_type": "parking_allowed",
+                    "allowed_classes": [
+                        "Car",
+                        "Motorcycle",
+                        "Van"
+                    ],
+                    "polygon": [
+                        [
+                            53,
+                            452
+                        ],
+                        [
+                            974,
+                            394
+                        ],
+                        [
+                            1132,
+                            496
+                        ],
+                        [
+                            0,
+                            575
+                        ]
+                    ],
+                    "max_parking_duration_seconds": null
+                }
+            ]
+        }
+    ]
 }
